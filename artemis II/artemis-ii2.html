@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Artemis II: To the Moon and Beyond</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Inter:wght@300;400;500&display=swap');
+
+:root {
+  --midnight: #050508;
+  --silver: #E2E8F0;
+  --silver-dim: rgba(226,232,240,0.55);
+  --red: #EF4444;
+  --glass-bg: rgba(5,5,12,0.6);
+  --glass-border: rgba(226,232,240,0.12);
+  --glow-border: rgba(226,232,240,0.28);
+}
+
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior:smooth; }
+
+body {
+  background: var(--midnight);
+  color: var(--silver);
+  font-family: 'Inter', sans-serif;
+  overflow-x: hidden;
+}
+
+#canvas-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.page { position: relative; z-index: 10; }
+
+/* NAV */
+nav {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 200;
+  height: 62px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2.5rem;
+  backdrop-filter: blur(18px) saturate(1.3);
+  -webkit-backdrop-filter: blur(18px) saturate(1.3);
+  background: rgba(5,5,12,0.65);
+  border-bottom: 1px solid var(--glass-border);
+}
+
+.nav-logo {
+  font-family: 'Orbitron', sans-serif;
+  font-weight: 700;
+  font-size: .85rem;
+  letter-spacing: .22em;
+  text-transform: uppercase;
+}
+
+.nav-logo em { color: var(--red); font-style: normal; }
+
+.nav-links { display: flex; gap: 2.2rem; list-style: none; }
+
+.nav-links a {
+  font-family: 'Orbitron', sans-serif;
+  font-size: .6rem;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  color: var(--silver-dim);
+  text-decoration: none;
+  transition: color .25s;
+}
+
+.nav-links a:hover { color: var(--red); }
+@media (max-width:768px) { .nav-links { display:none; } }
+
+/* GLASS */
+.glass {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: 16px;
+  backdrop-filter: blur(22px) saturate(1.4);
+  -webkit-backdrop-filter: blur(22px) saturate(1.4);
+}
+
+/* GLOW BORDERS */
+.glow-border {
+  border: 1px solid var(--glow-border);
+  border-radius: 16px;
+  box-shadow:
+    0 0 0 1px rgba(226,232,240,0.06),
+    0 0 20px rgba(226,232,240,0.07),
+    0 0 55px rgba(226,232,240,0.04),
+    inset 0 0 30px rgba(226,232,240,0.03);
+}
+
+/* SECTIONS */
+section { padding: 7rem 1.5rem; }
+
+.eyebrow {
+  font-family: 'Orbitron', sans-serif;
+  font-size: .58rem;
+  letter-spacing: .42em;
+  text-transform: uppercase;
+  color: var(--red);
+  margin-bottom: .85rem;
+}
+
+.s-heading {
+  font-family: 'Orbitron', sans-serif;
+  font-weight: 700;
+  font-size: clamp(1.4rem, 3vw, 2.4rem);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: #fff;
+  margin-bottom: 1.25rem;
+  line-height: 1.15;
+}
+
+.divider { width: 52px; height: 2px; background: var(--red); margin-bottom: 1.5rem; }
+.divider.center { margin: 0 auto 1.5rem; }
+
+.body-text { color: var(--silver-dim); font-size: .93rem; line-height: 1.95; }
+
+/* HERO */
+.hero {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 0 1.5rem;
+  position: relative;
+}
+
+.hero-badge {
+  font-family: 'Orbitron', sans-serif;
+  font-size: .6rem;
+  letter-spacing: .38em;
+  text-transform: uppercase;
+  color: var(--red);
+  border: 1px solid rgba(239,68,68,0.38);
+  padding: .4rem 1.3rem;
+  border-radius: 999px;
+  background: rgba(239,68,68,0.07);
+  margin-bottom: 2.2rem;
+  opacity: 0;
+}
+
+.hero-title {
+  font-family: 'Orbitron', sans-serif;
+  font-weight: 900;
+  font-size: clamp(2.1rem, 7vw, 5.5rem);
+  text-transform: uppercase;
+  line-height: 1.08;
+  letter-spacing: .04em;
+  color: #fff;
+  text-shadow: 0 0 60px rgba(226,232,240,0.22), 0 0 120px rgba(226,232,240,0.1);
+  margin-bottom: 1.6rem;
+  opacity: 0;
+  transform: translateY(30px);
+}
+
+.hero-title .accent {
+  color: var(--red);
+  text-shadow: 0 0 40px rgba(239,68,68,0.55), 0 0 90px rgba(239,68,68,0.25);
+}
+
+.hero-sub {
+  max-width: 520px;
+  color: var(--silver-dim);
+  font-size: .97rem;
+  line-height: 1.85;
+  letter-spacing: .04em;
+  margin-bottom: 3rem;
+  opacity: 0;
+  transform: translateY(30px);
+}
+
+.hero-buttons { display:flex; gap:1rem; flex-wrap:wrap; justify-content:center; opacity:0; transform:translateY(30px); }
+
+.btn-red {
+  font-family: 'Orbitron', sans-serif;
+  font-size: .65rem;
+  letter-spacing: .2em;
+  text-transform: uppercase;
+  padding: .9rem 2.2rem;
+  border-radius: 8px;
+  background: var(--red);
+  color: #fff;
+  text-decoration: none;
+  transition: background .25s, transform .2s;
+}
+.btn-red:hover { background:#dc2626; transform:translateY(-2px); }
+
+.btn-ghost {
+  font-family: 'Orbitron', sans-serif;
+  font-size: .65rem;
+  letter-spacing: .2em;
+  text-transform: uppercase;
+  padding: .9rem 2.2rem;
+  border-radius: 8px;
+  border: 1px solid var(--glass-border);
+  color: var(--silver);
+  text-decoration: none;
+  transition: border-color .25s, color .25s;
+}
+.btn-ghost:hover { border-color:rgba(226,232,240,.45); color:#fff; }
+
+.scroll-hint {
+  position: absolute;
+  bottom: 2.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .45rem;
+  opacity: 0;
+}
+
+.scroll-hint span {
+  font-family: 'Orbitron', sans-serif;
+  font-size: .52rem;
+  letter-spacing: .32em;
+  text-transform: uppercase;
+  color: rgba(226,232,240,.35);
+}
+
+.scroll-line {
+  width: 1px;
+  height: 44px;
+  background: linear-gradient(to bottom, rgba(226,232,240,.45), transparent);
+  animation: pline 2s ease-in-out infinite;
+}
+
+@keyframes pline { 0%,100%{opacity:.35} 50%{opacity:.9} }
+
+/* REVEAL */
+.reveal { opacity:0; transform:translateY(36px); }
+
+/* OVERVIEW */
+.ov-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3.5rem;
+  align-items: center;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+@media(max-width:860px){ .ov-grid{grid-template-columns:1fr} }
+
+.stat-row { display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin-top:2rem; }
+
+.stat-box {
+  padding:1.2rem 1.3rem;
+  border-radius:12px;
+  border:1px solid var(--glass-border);
+  background:rgba(226,232,240,0.035);
+}
+
+.stat-num { font-family:'Orbitron',sans-serif; font-size:1.6rem; font-weight:700; color:#fff; line-height:1; margin-bottom:.3rem; }
+.stat-num sup { font-size:.75rem; color:var(--red); }
+.stat-lbl { font-size:.68rem; letter-spacing:.1em; text-transform:uppercase; color:rgba(226,232,240,.44); }
+
+/* CREW */
+.crew-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:1.5rem; max-width:1100px; margin:2.5rem auto 0; }
+
+.crew-card { padding:2rem 1.5rem; text-align:center; transition:transform .3s,border-color .3s; cursor:default; }
+.crew-card:hover { transform:translateY(-6px); border-color:rgba(239,68,68,.35) !important; }
+
+.avatar {
+  width:68px; height:68px; border-radius:50%;
+  background:rgba(239,68,68,.12); border:2px solid rgba(239,68,68,.32);
+  display:flex; align-items:center; justify-content:center;
+  margin:0 auto 1.1rem;
+  font-family:'Orbitron',sans-serif; font-weight:700; font-size:1rem; color:var(--red);
+}
+
+.crew-name { font-family:'Orbitron',sans-serif; font-size:.82rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:#fff; margin-bottom:.4rem; }
+.crew-role { font-size:.68rem; letter-spacing:.1em; text-transform:uppercase; color:rgba(226,232,240,.45); margin-bottom:.8rem; }
+.crew-flag { font-size:1.3rem; }
+.crew-agency { font-size:.62rem; letter-spacing:.15em; text-transform:uppercase; color:var(--red); margin-top:.2rem; }
+.crew-bio { font-size:.74rem; color:rgba(226,232,240,.42); margin-top:.85rem; line-height:1.75; }
+
+/* TECH */
+.tech-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(270px,1fr)); gap:1.75rem; max-width:1200px; margin:2.5rem auto 0; }
+
+.tech-card { padding:2rem; }
+
+.tech-header { display:flex; align-items:center; gap:1rem; padding-bottom:1.25rem; margin-bottom:1.5rem; border-bottom:1px solid var(--glass-border); }
+
+.tech-icon {
+  width:46px; height:46px; border-radius:10px;
+  background:rgba(239,68,68,.1); border:1px solid rgba(239,68,68,.24);
+  display:flex; align-items:center; justify-content:center; flex-shrink:0; font-size:1.3rem;
+}
+
+.tc-title { font-family:'Orbitron',sans-serif; font-size:.82rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:#fff; }
+.tc-sub { font-size:.68rem; letter-spacing:.1em; text-transform:uppercase; color:rgba(226,232,240,.38); margin-top:.15rem; }
+
+.spec-row { display:flex; justify-content:space-between; align-items:center; padding:.62rem 0; border-bottom:1px solid rgba(226,232,240,.055); font-size:.82rem; }
+.spec-row:last-child { border-bottom:none; }
+.spec-k { color:rgba(226,232,240,.48); }
+.spec-v { font-family:'Orbitron',sans-serif; font-size:.78rem; font-weight:700; color:#fff; }
+.spec-v .hi { color:var(--red); }
+
+/* COST */
+.cost-section { max-width:900px; margin:0 auto; text-align:center; }
+
+.cost-display {
+  font-family:'Orbitron',sans-serif; font-weight:900;
+  font-size:clamp(3rem,9vw,7rem); color:#fff;
+  letter-spacing:.04em; line-height:1;
+  text-shadow:0 0 60px rgba(239,68,68,.4),0 0 120px rgba(239,68,68,.18);
+  margin:2.5rem 0 1rem;
+}
+
+.cost-display .dollar { color:var(--red); }
+.cost-sub { font-family:'Orbitron',sans-serif; font-size:.7rem; letter-spacing:.3em; text-transform:uppercase; color:rgba(226,232,240,.5); margin-bottom:2.5rem; }
+
+.cost-breakdown { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:1rem; max-width:800px; margin:2.5rem auto 0; }
+
+.cost-item { padding:1.2rem; border-radius:12px; border:1px solid var(--glass-border); background:rgba(226,232,240,.03); }
+.cost-item-val { font-family:'Orbitron',sans-serif; font-size:1.1rem; font-weight:700; color:var(--red); margin-bottom:.35rem; }
+.cost-item-lbl { font-size:.68rem; letter-spacing:.1em; text-transform:uppercase; color:rgba(226,232,240,.44); }
+
+/* VIDEO */
+.video-section { max-width:1100px; margin:0 auto; }
+
+.video-wrap {
+  position:relative; width:100%; aspect-ratio:16/9;
+  border-radius:18px; overflow:hidden; margin-top:3rem;
+}
+
+.video-wrap video { width:100%; height:100%; object-fit:cover; display:block; background:#000; }
+
+.video-overlay {
+  position:absolute; inset:0;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  background:rgba(5,5,12,.52);
+  backdrop-filter:blur(2px);
+  cursor:pointer;
+  transition:background .3s;
+}
+
+.video-overlay:hover { background:rgba(5,5,12,.38); }
+
+.play-ring {
+  width:72px; height:72px; border-radius:50%;
+  border:2px solid rgba(226,232,240,.45);
+  display:flex; align-items:center; justify-content:center;
+  margin-bottom:1.1rem;
+  transition:border-color .3s, transform .3s;
+}
+
+.video-overlay:hover .play-ring { border-color:rgba(226,232,240,.9); transform:scale(1.08); }
+
+.play-ring svg { width:26px; height:26px; margin-left:3px; }
+
+.video-label { font-family:'Orbitron',sans-serif; font-size:.62rem; letter-spacing:.3em; text-transform:uppercase; color:rgba(226,232,240,.55); }
+
+/* GALLERY */
+.gallery-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:1.25rem; max-width:1100px; margin:3rem auto 0; }
+
+.gallery-card { aspect-ratio:4/3; border-radius:14px; overflow:hidden; position:relative; transition:transform .3s; }
+.gallery-card:hover { transform:scale(1.025); }
+
+.gallery-card img { width:100%; height:100%; object-fit:cover; display:block; }
+
+.img-label {
+  position:absolute; bottom:0; left:0; right:0;
+  padding:.65rem 1rem;
+  font-family:'Orbitron',sans-serif; font-size:.58rem; letter-spacing:.2em; text-transform:uppercase;
+  color:rgba(226,232,240,.6);
+  background:linear-gradient(to top,rgba(5,5,12,.85),transparent);
+}
+
+/* placeholder bg when image missing */
+.img-placeholder { background:linear-gradient(135deg,#0a0a18 0%,#12122a 100%); }
+
+/* FOOTER */
+footer { border-top:1px solid var(--glass-border); padding:2.5rem 1.5rem; text-align:center; }
+.footer-logo { font-family:'Orbitron',sans-serif; font-weight:700; font-size:.9rem; letter-spacing:.22em; color:rgba(226,232,240,.55); margin-bottom:.75rem; }
+.footer-logo em { color:var(--red); font-style:normal; }
+.footer-text { font-size:.7rem; letter-spacing:.1em; color:rgba(226,232,240,.25); text-transform:uppercase; }
+</style>
+</head>
+<body>
+
+<canvas id="canvas-bg"></canvas>
+
+<div class="page">
+
+  <!-- NAV -->
+  <nav>
+    <div class="nav-logo">ARTEMIS <em>II</em></div>
+    <ul class="nav-links">
+      <li><a href="#overview">Mission</a></li>
+      <li><a href="#crew">Crew</a></li>
+      <li><a href="#tech">Tech</a></li>
+      <li><a href="#cost">Cost</a></li>
+      <li><a href="#media">Media</a></li>
+    </ul>
+  </nav>
+
+  <!-- HERO -->
+  <section class="hero" id="hero">
+    <div class="hero-badge">NASA Artemis Program · Crewed Lunar Flyby · 2025</div>
+    <h1 class="hero-title">
+      ARTEMIS II:<br>
+      TO THE MOON<br>
+      <span class="accent">AND BEYOND</span>
+    </h1>
+    <p class="hero-sub">
+      The first crewed mission beyond low Earth orbit since Apollo 17. Four astronauts. Ten days. 370,000&nbsp;km of history in the making.
+    </p>
+    <div class="hero-buttons">
+      <a href="#overview" class="btn-red">Explore Mission</a>
+      <a href="#crew" class="btn-ghost">Meet the Crew</a>
+    </div>
+    <div class="scroll-hint">
+      <span>Scroll</span>
+      <div class="scroll-line"></div>
+    </div>
+  </section>
+
+  <!-- OVERVIEW -->
+  <section id="overview">
+    <div class="ov-grid">
+      <div class="reveal">
+        <div class="eyebrow">Mission Overview</div>
+        <h2 class="s-heading">The Lunar Flyby</h2>
+        <div class="divider"></div>
+        <p class="body-text">
+          Artemis II will send four astronauts on a free-return trajectory around the Moon — the first humans to travel beyond low Earth orbit in over 50 years. The Orion spacecraft will sweep within <strong style="color:#fff">370,000 km</strong> of the lunar surface, validating life-support systems, deep-space communications, and crew procedures before the Artemis III landing attempt.
+        </p>
+        <div class="stat-row">
+          <div class="stat-box reveal"><div class="stat-num">370<sup>K KM</sup></div><div class="stat-lbl">Lunar Distance</div></div>
+          <div class="stat-box reveal"><div class="stat-num">~10<sup>DAYS</sup></div><div class="stat-lbl">Mission Duration</div></div>
+          <div class="stat-box reveal"><div class="stat-num">4<sup>CREW</sup></div><div class="stat-lbl">Astronauts</div></div>
+          <div class="stat-box reveal"><div class="stat-num">1972<sup>+</sup></div><div class="stat-lbl">Years Since Apollo 17</div></div>
+        </div>
+      </div>
+      <!-- Trajectory SVG -->
+      <div class="reveal" style="max-width:420px;margin:0 auto">
+        <svg viewBox="0 0 420 420" xmlns="http://www.w3.org/2000/svg" style="width:100%;filter:drop-shadow(0 0 18px rgba(239,68,68,.18))">
+          <defs>
+            <radialGradient id="eg" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#1d4ed8"/><stop offset="100%" stop-color="#0a2560"/></radialGradient>
+            <radialGradient id="mg" cx="42%" cy="38%" r="58%"><stop offset="0%" stop-color="#c8cdd6"/><stop offset="100%" stop-color="#4b5563"/></radialGradient>
+          </defs>
+          <g opacity=".55"><circle cx="22" cy="28" r="1" fill="#E2E8F0"/><circle cx="70" cy="14" r=".7" fill="#E2E8F0"/><circle cx="120" cy="55" r="1.1" fill="#E2E8F0"/><circle cx="175" cy="18" r=".8" fill="#E2E8F0"/><circle cx="240" cy="8" r="1" fill="#E2E8F0"/><circle cx="330" cy="32" r=".7" fill="#E2E8F0"/><circle cx="385" cy="80" r="1" fill="#E2E8F0"/><circle cx="400" cy="160" r=".8" fill="#E2E8F0"/><circle cx="360" cy="230" r="1.2" fill="#E2E8F0"/><circle cx="12" cy="210" r="1" fill="#E2E8F0"/><circle cx="45" cy="340" r=".8" fill="#E2E8F0"/><circle cx="280" cy="400" r=".7" fill="#E2E8F0"/></g>
+          <path d="M 100 310 Q 210 -30 325 118 Q 375 168 325 228 Q 255 318 100 310 Z" fill="none" stroke="rgba(239,68,68,.28)" stroke-width="1.5" stroke-dasharray="6 4"/>
+          <path d="M 100 310 Q 210 -30 325 118" fill="none" stroke="rgba(239,68,68,.75)" stroke-width="2.2"/>
+          <circle cx="100" cy="310" r="40" fill="url(#eg)"/>
+          <circle cx="100" cy="310" r="40" fill="none" stroke="rgba(96,165,250,.4)" stroke-width="1"/>
+          <text x="100" y="317" text-anchor="middle" fill="rgba(226,232,240,.75)" font-size="10" font-family="Orbitron,sans-serif" font-weight="700">EARTH</text>
+          <circle cx="325" cy="118" r="28" fill="url(#mg)"/>
+          <circle cx="325" cy="118" r="28" fill="none" stroke="rgba(226,232,240,.2)" stroke-width="1"/>
+          <text x="325" y="125" text-anchor="middle" fill="rgba(226,232,240,.75)" font-size="10" font-family="Orbitron,sans-serif" font-weight="700">MOON</text>
+          <circle cx="212" cy="44" r="5.5" fill="#EF4444"/>
+          <circle cx="212" cy="44" r="10" fill="none" stroke="rgba(239,68,68,.45)" stroke-width="1.2"/>
+          <text x="228" y="40" fill="rgba(226,232,240,.65)" font-size="8.5" font-family="Orbitron,sans-serif">ORION</text>
+          <text x="220" y="62" text-anchor="middle" fill="rgba(239,68,68,.82)" font-size="9" font-family="Orbitron,sans-serif">370,000 KM</text>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- CREW -->
+  <section id="crew">
+    <div class="reveal" style="text-align:center;max-width:680px;margin:0 auto">
+      <div class="eyebrow">The Crew</div>
+      <h2 class="s-heading">Four Pioneers</h2>
+      <div class="divider center"></div>
+      <p class="body-text">Selected from two nations, these four astronauts will be the first humans to fly beyond low Earth orbit since Apollo 17 in 1972.</p>
+    </div>
+    <div class="crew-grid">
+      <div class="glass crew-card reveal">
+        <div class="avatar">RW</div>
+        <div class="crew-name">Reid Wiseman</div>
+        <div class="crew-role">Commander</div>
+        <div class="crew-flag">🇺🇸</div>
+        <div class="crew-agency">NASA</div>
+        <p class="crew-bio">US Navy Captain. Led ISS Expedition 41. Deep EVA expertise and prior Soyuz flight experience.</p>
+      </div>
+      <div class="glass crew-card reveal">
+        <div class="avatar">VG</div>
+        <div class="crew-name">Victor Glover</div>
+        <div class="crew-role">Pilot</div>
+        <div class="crew-flag">🇺🇸</div>
+        <div class="crew-agency">NASA</div>
+        <p class="crew-bio">First Black astronaut on a long-duration ISS mission. 167 days in space. US Navy test pilot.</p>
+      </div>
+      <div class="glass crew-card reveal">
+        <div class="avatar">CK</div>
+        <div class="crew-name">Christina Koch</div>
+        <div class="crew-role">Mission Specialist</div>
+        <div class="crew-flag">🇺🇸</div>
+        <div class="crew-agency">NASA</div>
+        <p class="crew-bio">Record 328-day spaceflight by a woman. Led the historic first all-female spacewalk.</p>
+      </div>
+      <div class="glass crew-card reveal">
+        <div class="avatar">JH</div>
+        <div class="crew-name">Jeremy Hansen</div>
+        <div class="crew-role">Mission Specialist</div>
+        <div class="crew-flag">🇨🇦</div>
+        <div class="crew-agency">CSA</div>
+        <p class="crew-bio">Royal Canadian Air Force Colonel. First Canadian to travel beyond Earth orbit — a landmark for the CSA.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- TECH -->
+  <section id="tech">
+    <div class="reveal" style="text-align:center;max-width:680px;margin:0 auto">
+      <div class="eyebrow">The Technology</div>
+      <h2 class="s-heading">Engineering the Impossible</h2>
+      <div class="divider center"></div>
+      <p class="body-text">Four systems, each a pinnacle of human engineering — built to carry crew farther from Earth than anyone has travelled since 1972.</p>
+    </div>
+    <div class="tech-grid">
+
+      <!-- SLS -->
+      <div class="glass tech-card reveal">
+        <div class="tech-header">
+          <div class="tech-icon">🚀</div>
+          <div><div class="tc-title">SLS Rocket</div><div class="tc-sub">Space Launch System · Block 1</div></div>
+        </div>
+        <div class="spec-row"><span class="spec-k">Thrust at Liftoff</span><span class="spec-v">8.8M <span class="hi">lbs</span></span></div>
+        <div class="spec-row"><span class="spec-k">Height</span><span class="spec-v">98 <span class="hi">m</span></span></div>
+        <div class="spec-row"><span class="spec-k">Core Stage Engines</span><span class="spec-v">4 <span class="hi">RS-25D</span></span></div>
+        <div class="spec-row"><span class="spec-k">Solid Rocket Boosters</span><span class="spec-v">2 <span class="hi">5-segment</span></span></div>
+        <div class="spec-row"><span class="spec-k">Payload to TLI</span><span class="spec-v">27 <span class="hi">metric tons</span></span></div>
+        <div class="spec-row"><span class="spec-k">Total Launch Mass</span><span class="spec-v">2,608 <span class="hi">tonnes</span></span></div>
+      </div>
+
+      <!-- Orion -->
+      <div class="glass tech-card reveal">
+        <div class="tech-header">
+          <div class="tech-icon">🛸</div>
+          <div><div class="tc-title">Orion Spacecraft</div><div class="tc-sub">Crew Module + European Service Module</div></div>
+        </div>
+        <div class="spec-row"><span class="spec-k">Crew Capacity</span><span class="spec-v">4 <span class="hi">Astronauts</span></span></div>
+        <div class="spec-row"><span class="spec-k">Habitable Volume</span><span class="spec-v">8.95 <span class="hi">m³</span></span></div>
+        <div class="spec-row"><span class="spec-k">Heat Shield Diameter</span><span class="spec-v">5 <span class="hi">m</span></span></div>
+        <div class="spec-row"><span class="spec-k">Re-entry Speed</span><span class="spec-v">~40,000 <span class="hi">km/h</span></span></div>
+        <div class="spec-row"><span class="spec-k">Max Re-entry G-Force</span><span class="spec-v">~4 <span class="hi">G</span></span></div>
+        <div class="spec-row"><span class="spec-k">Solar Power Output</span><span class="spec-v">11.2 <span class="hi">kW</span></span></div>
+      </div>
+
+      <!-- AxEMU -->
+      <div class="glass tech-card reveal">
+        <div class="tech-header">
+          <div class="tech-icon">👨‍🚀</div>
+          <div><div class="tc-title">Axiom AxEMU Suit</div><div class="tc-sub">Exploration Extravehicular Mobility Unit</div></div>
+        </div>
+        <div class="spec-row"><span class="spec-k">Manufacturer</span><span class="spec-v">Axiom <span class="hi">Space</span></span></div>
+        <div class="spec-row"><span class="spec-k">EVA Duration</span><span class="spec-v">8+ <span class="hi">hours</span></span></div>
+        <div class="spec-row"><span class="spec-k">Mobility Range</span><span class="spec-v">Full <span class="hi">360°</span></span></div>
+        <div class="spec-row"><span class="spec-k">Operating Pressure</span><span class="spec-v">8.3 <span class="hi">psi</span></span></div>
+        <div class="spec-row"><span class="spec-k">Design</span><span class="spec-v">All <span class="hi">body types</span></span></div>
+        <div class="spec-row"><span class="spec-k">Mission Target</span><span class="spec-v">Artemis <span class="hi">III Surface</span></span></div>
+      </div>
+
+      <!-- OpNav -->
+      <div class="glass tech-card reveal">
+        <div class="tech-header">
+          <div class="tech-icon">🔭</div>
+          <div><div class="tc-title">Optical Navigation</div><div class="tc-sub">OpNav · Autonomous Cislunar Tracking</div></div>
+        </div>
+        <div class="spec-row"><span class="spec-k">System Type</span><span class="spec-v">Optical <span class="hi">Nav Camera</span></span></div>
+        <div class="spec-row"><span class="spec-k">Reference Points</span><span class="spec-v">Stars <span class="hi">+ Landmarks</span></span></div>
+        <div class="spec-row"><span class="spec-k">GPS Required</span><span class="spec-v"><span class="hi">None</span></span></div>
+        <div class="spec-row"><span class="spec-k">Independence</span><span class="spec-v">Fully <span class="hi">Autonomous</span></span></div>
+        <div class="spec-row"><span class="spec-k">Accuracy Class</span><span class="spec-v">Sub-km <span class="hi">cislunar</span></span></div>
+        <div class="spec-row"><span class="spec-k">Artemis II Role</span><span class="spec-v">Primary <span class="hi">test</span></span></div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- COST -->
+  <section id="cost">
+    <div class="cost-section reveal">
+      <div class="eyebrow" style="text-align:center">Mission Economics</div>
+      <h2 class="s-heading" style="text-align:center">The Price of History</h2>
+      <div class="divider center"></div>
+      <div class="cost-display" id="cost-num"><span class="dollar">$</span>4.1<span style="font-size:clamp(1.5rem,4vw,3rem);color:var(--silver-dim)"> B</span></div>
+      <div class="cost-sub">Estimated cost per SLS launch</div>
+      <p class="body-text" style="max-width:600px;margin:0 auto 2rem">
+        Each Artemis launch carries an estimated price tag of <strong style="color:#fff">$4.1 billion</strong> — making it the most expensive single rocket mission ever flown. This covers SLS manufacturing, Orion production, ground operations, and mission support across NASA's global network.
+      </p>
+      <div class="cost-breakdown">
+        <div class="cost-item reveal"><div class="cost-item-val">~$2.2B</div><div class="cost-item-lbl">SLS Rocket Production</div></div>
+        <div class="cost-item reveal"><div class="cost-item-val">~$1.0B</div><div class="cost-item-lbl">Orion Spacecraft</div></div>
+        <div class="cost-item reveal"><div class="cost-item-val">~$0.6B</div><div class="cost-item-lbl">Ground &amp; Mission Ops</div></div>
+        <div class="cost-item reveal"><div class="cost-item-val">~$0.3B</div><div class="cost-item-lbl">Launch &amp; Support</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MEDIA -->
+  <section id="media">
+
+    <!-- VIDEO -->
+    <div class="video-section reveal">
+      <div class="eyebrow">Mission Footage</div>
+      <h2 class="s-heading">Watch the Mission</h2>
+      <div class="divider"></div>
+      <div class="video-wrap glow-border" id="video-wrap">
+        <video id="mission-video" src="2k.mp4" loop playsinline preload="none"
+          style="background:linear-gradient(135deg,#050510 0%,#0d0d1e 100%)"></video>
+        <div class="video-overlay" id="vid-overlay">
+          <div class="play-ring">
+            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <polygon points="6,4 20,12 6,20" fill="rgba(226,232,240,0.85)"/>
+            </svg>
+          </div>
+          <div class="video-label">Artemis II · Mission Footage </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- GALLERY -->
+    <div style="max-width:1100px;margin:6rem auto 0" class="reveal">
+      <div class="eyebrow">Photo Gallery</div>
+      <h2 class="s-heading">Mission Images</h2>
+      <div class="divider"></div>
+      <p class="body-text" style="max-width:540px;margin-bottom:0">
+      </p>
+    </div>
+
+    <div class="gallery-grid">
+      <div class="gallery-card glow-border reveal">
+        <img src="img1.jpg" alt="Mission photo 1" class="img-placeholder" onerror="this.style.minHeight='100%'">
+        <div class="img-label"> Photo 01 · img1.jpg</div>
+      </div>
+      <div class="gallery-card glow-border reveal">
+        <img src="img2.jpg" alt="Mission photo 2" class="img-placeholder" onerror="this.style.minHeight='100%'">
+        <div class="img-label"> Photo 02 · img2.jpg</div>
+      </div>
+      <div class="gallery-card glow-border reveal">
+        <img src="img3.jpg" alt="Mission photo 3" class="img-placeholder" onerror="this.style.minHeight='100%'">
+        <div class="img-label"> Photo 03 · img3.jpg</div>
+      </div>
+      <div class="gallery-card glow-border reveal">
+        <img src="img4.jpg" alt="Mission photo 4" class="img-placeholder" onerror="this.style.minHeight='100%'">
+        <div class="img-label"> Photo 04 · img4.jpg</div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-logo">ARTEMIS <em>II</em></div>
+    <p class="footer-text">© 2025 NASA · ESA · CSA · Axiom Space</p>
+    <p class="footer-text" style="margin-top:.4rem;opacity:.5">Built By Soufiane & SkyCode Project</p>
+  </footer>
+
+</div>
+
+<!-- VIDEO OVERLAY -->
+<script>
+  const overlay = document.getElementById('vid-overlay');
+  const vid = document.getElementById('mission-video');
+  if (overlay && vid) {
+    overlay.addEventListener('click', () => {
+      vid.play();
+      overlay.style.display = 'none';
+    });
+  }
+</script>
+
+<!-- THREE.JS SCENE -->
+<script>
+(function () {
+  const canvas = document.getElementById('canvas-bg');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+  camera.position.set(0, 0, 5);
+
+  // STARFIELD
+  const starCount = 2800;
+  const sv = new Float32Array(starCount * 3);
+  for (let i = 0; i < starCount * 3; i++) sv[i] = (Math.random() - .5) * 260;
+  const sg = new THREE.BufferGeometry();
+  sg.setAttribute('position', new THREE.BufferAttribute(sv, 3));
+  const stars = new THREE.Points(sg, new THREE.PointsMaterial({
+    color: 0xE2E8F0, size: 0.16, sizeAttenuation: true, transparent: true, opacity: 0.82
+  }));
+  scene.add(stars);
+
+  // MOON — tries real NASA texture first, falls back to procedural
+  const moonGeo = new THREE.SphereGeometry(1.65, 64, 64);
+  const moonMat = new THREE.MeshStandardMaterial({ roughness: 0.94, metalness: 0.03 });
+  const moon = new THREE.Mesh(moonGeo, moonMat);
+  moon.position.set(2.0, 0.25, 0);
+  scene.add(moon);
+
+  // Try loading the real Three.js moon texture
+  const loader = new THREE.TextureLoader();
+  loader.crossOrigin = 'anonymous';
+  loader.load(
+    'https://threejs.org/examples/textures/planets/moon_1024.jpg',
+    (tex) => { moonMat.map = tex; moonMat.needsUpdate = true; },
+    undefined,
+    () => {
+      // Fallback procedural texture
+      const sz = 1024;
+      const cv = document.createElement('canvas');
+      cv.width = cv.height = sz;
+      const cx = cv.getContext('2d');
+      const grd = cx.createRadialGradient(sz/2,sz/2,0,sz/2,sz/2,sz/2);
+      grd.addColorStop(0,'#c9ced7'); grd.addColorStop(.55,'#9da4af'); grd.addColorStop(1,'#4c5566');
+      cx.fillStyle = grd; cx.fillRect(0,0,sz,sz);
+      [[300,350,92,.33],[680,240,80,.3],[185,505,68,.27],[780,600,108,.31],[455,700,58,.24],[555,150,73,.29],[155,205,48,.21],[848,402,63,.26],[195,802,82,.28],[900,155,68,.27]].forEach(([x,y,r,d])=>{
+        const cg=cx.createRadialGradient(x-r*.3,y-r*.3,r*.1,x,y,r);
+        cg.addColorStop(0,`rgba(218,224,234,${d})`); cg.addColorStop(.4,`rgba(148,158,170,${d*.5})`); cg.addColorStop(.7,`rgba(58,68,80,${d})`); cg.addColorStop(1,`rgba(88,98,110,${d*.3})`);
+        cx.beginPath(); cx.arc(x,y,r,0,Math.PI*2); cx.fillStyle=cg; cx.fill();
+      });
+      for(let i=0;i<38;i++){
+        const x=Math.random()*sz,y=Math.random()*sz,r=4+Math.random()*24;
+        const cg=cx.createRadialGradient(x,y,0,x,y,r);
+        cg.addColorStop(0,'rgba(70,75,88,.28)'); cg.addColorStop(1,'rgba(155,162,172,0)');
+        cx.beginPath(); cx.arc(x,y,r,0,Math.PI*2); cx.fillStyle=cg; cx.fill();
+      }
+      moonMat.map = new THREE.CanvasTexture(cv); moonMat.needsUpdate = true;
+    }
+  );
+
+  // LIGHTS
+  scene.add(new THREE.AmbientLight(0x16213a, 0.38));
+  const sun = new THREE.DirectionalLight(0xfaf0e6, 1.9);
+  sun.position.set(8, 4, 6); scene.add(sun);
+  const rim = new THREE.DirectionalLight(0x2850a0, 0.38);
+  rim.position.set(-6, -3, -4); scene.add(rim);
+
+  // MOUSE TILT
+  let mx = 0, my = 0, tx = 0, ty = 0;
+  document.addEventListener('mousemove', e => {
+    mx = (e.clientX / window.innerWidth - .5) * 2;
+    my = (e.clientY / window.innerHeight - .5) * 2;
+  });
+
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  // RENDER LOOP
+  const clock = new THREE.Clock();
+  function tick() {
+    requestAnimationFrame(tick);
+    const t = clock.getElapsedTime();
+    moon.rotation.y += 0.0016;
+    tx += (mx * 0.16 - tx) * 0.05;
+    ty += (my * 0.11 - ty) * 0.05;
+    moon.rotation.x = ty;
+    moon.rotation.z = -tx * 0.28;
+    moon.position.y = 0.25 + Math.sin(t * 0.22) * 0.055;
+    stars.rotation.y = t * 0.0014 + tx * 0.035;
+    stars.rotation.x = ty * 0.028;
+    renderer.render(scene, camera);
+  }
+  tick();
+
+  // Fly-in on load
+  moon.position.x = 7;
+  (function flyIn() {
+    const dur = 2000, begin = performance.now();
+    function step(now) {
+      const p = Math.min((now - begin) / dur, 1);
+      const ease = 1 - Math.pow(1 - p, 3);
+      moon.position.x = 7 + (2.0 - 7) * ease;
+      if (p < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  })();
+})();
+</script>
+
+<!-- GSAP SCROLL ANIMATIONS -->
+<script>
+(function () {
+  gsap.registerPlugin(ScrollTrigger);
+
+  // Hero
+  gsap.to('.hero-badge',   { opacity:1, duration:.85, delay:.3,  ease:'power2.out' });
+  gsap.to('.hero-title',   { opacity:1, y:0, duration:1.1, delay:.6,  ease:'power2.out' });
+  gsap.to('.hero-sub',     { opacity:1, y:0, duration:.9,  delay:.95, ease:'power2.out' });
+  gsap.to('.hero-buttons', { opacity:1, y:0, duration:.8,  delay:1.2, ease:'power2.out' });
+  gsap.to('.scroll-hint',  { opacity:1, duration:1, delay:1.75, ease:'power2.out' });
+
+  // Generic reveal
+  document.querySelectorAll('.reveal').forEach(el => {
+    gsap.to(el, {
+      opacity:1, y:0, duration:.88, ease:'power2.out',
+      scrollTrigger:{ trigger:el, start:'top 84%', toggleActions:'play none none none' }
+    });
+  });
+
+  // Crew stagger
+  gsap.utils.toArray('.crew-card').forEach((card, i) => {
+    gsap.to(card, {
+      opacity:1, y:0, duration:.75, delay:i*0.11, ease:'power2.out',
+      scrollTrigger:{ trigger:card, start:'top 86%', toggleActions:'play none none none' }
+    });
+  });
+
+  // Cost counter
+  ScrollTrigger.create({
+    trigger:'#cost', start:'top 70%', once:true,
+    onEnter: () => {
+      const el = document.getElementById('cost-num');
+      if (!el) return;
+      const dur = 1800, begin = performance.now();
+      function step(now) {
+        const p = Math.min((now - begin) / dur, 1);
+        const ease = 1 - Math.pow(1 - p, 3);
+        const v = (ease * 4.1).toFixed(1);
+        el.innerHTML = `<span class="dollar">$</span>${v}<span style="font-size:clamp(1.5rem,4vw,3rem);color:var(--silver-dim)"> B</span>`;
+        if (p < 1) requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    }
+  });
+})();
+</script>
+
+</body>
+</html>
